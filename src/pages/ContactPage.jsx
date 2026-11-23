@@ -71,7 +71,7 @@ export default function ContactPage() {
                   <span className="material-symbols-outlined">pets</span>
                   <select defaultValue="" id="pet-selection" name="pet" className="form-control" required>
                     <option value="" disabled>Pilih salah satu sahabat...</option>
-                    <option value="milo">Milo — Anjing Golden Mix (1.5 Tahun)</option>
+                    <option value="milo">Milo — Kucing Tabby Orange (1.5 Tahun)</option>
                     <option value="luna">Luna — Kucing Calico Domestik (8 Bulan)</option>
                     <option value="bobi">Bobi — Corgi Mix (2 Tahun)</option>
                     <option value="rocky">Rocky — Golden Retriever (2.5 Tahun)</option>

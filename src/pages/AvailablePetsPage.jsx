@@ -1,3 +1,5 @@
+import PetsManager from "../components/PetsManager";
+
 export default function AvailablePetsPage() {
   return (
     <main className="page-main">
@@ -465,6 +467,8 @@ export default function AvailablePetsPage() {
     </section>
 
     
+    <PetsManager />
+
     <section className="container">
       <div className="consult-gradient-banner">
         <div>
