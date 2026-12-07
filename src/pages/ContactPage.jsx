@@ -1,4 +1,108 @@
-export default function ContactPage() {
+import { useEffect, useState } from "react";
+import {
+  getPets,
+  submitAdoptionApplication,
+} from "../services/api";
+
+const EMPTY_FORM = {
+  nama: "",
+  email: "",
+  telepon: "",
+  petId: "",
+  tipeHunian: "",
+  pengalaman: "",
+  alasan: "",
+};
+
+const housingOptions = [
+  {
+    value: "Rumah Pribadi",
+    title: "Rumah Pribadi",
+    description: "Memiliki halaman / pagar aman",
+    icon: "cottage",
+  },
+  {
+    value: "Apartemen",
+    title: "Apartemen",
+    description: "Kebijakan pet-friendly terverifikasi",
+    icon: "apartment",
+  },
+  {
+    value: "Kos / Sewa",
+    title: "Kos / Sewa",
+    description: "Ada persetujuan pemilik hunian",
+    icon: "home_work",
+  },
+];
+
+export default function ContactPage({ selectedPetId = "" }) {
+  const [pets, setPets] = useState([]);
+  const [values, setValues] = useState({ ...EMPTY_FORM, petId: selectedPetId });
+  const [loadingPets, setLoadingPets] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getPets()
+      .then((data) => {
+        if (active) {
+          setPets(data.filter((pet) => pet.status === "Siap Dijemput"));
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoadingPets(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retry]);
+
+  const update = (event) => {
+    const { name, value } = event.target;
+    setValues((current) => ({ ...current, [name]: value }));
+  };
+
+  const retryPetLoad = () => {
+    setError("");
+    setLoadingPets(true);
+    setRetry((value) => value + 1);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    setFeedback("");
+    try {
+      const application = await submitAdoptionApplication({
+        nama: values.nama.trim(),
+        email: values.email.trim(),
+        telepon: values.telepon.trim(),
+        petId: Number(values.petId),
+        tipeHunian: values.tipeHunian,
+        pengalaman: values.pengalaman,
+        alasan: values.alasan.trim(),
+      });
+      setFeedback(
+        `Pengajuan untuk ${application.petName} berhasil dikirim. Tim PawHome akan menghubungi Anda.`,
+      );
+      setPets((current) =>
+        current.filter((pet) => pet.id !== Number(values.petId)),
+      );
+      setValues({ ...EMPTY_FORM });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <main className="page-main">
 
@@ -37,48 +141,99 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <form action="#contact" method="get" className="form-stack">
+          <form onSubmit={submit} className="form-stack">
             <div className="form-row-2">
               <div className="field-group">
-                <label htmlFor="applicant-name" className="field-label">Nama Lengkap Sesuai KTP</label>
+                <label htmlFor="applicant-name" className="field-label">
+                  Nama Lengkap Sesuai KTP
+                </label>
                 <div className="input-icon-wrap">
                   <span className="material-symbols-outlined">person</span>
-                  <input type="text" id="applicant-name" name="name" className="form-control" placeholder="mis. Sarah Anindita" required />
+                  <input
+                    type="text"
+                    id="applicant-name"
+                    name="nama"
+                    className="form-control"
+                    placeholder="mis. Sarah Anindita"
+                    value={values.nama}
+                    onChange={update}
+                    minLength={2}
+                    maxLength={100}
+                    required
+                  />
                 </div>
               </div>
 
               <div className="field-group">
-                <label htmlFor="applicant-email" className="field-label">Alamat Email Aktif</label>
+                <label htmlFor="applicant-email" className="field-label">
+                  Alamat Email Aktif
+                </label>
                 <div className="input-icon-wrap">
                   <span className="material-symbols-outlined">mail</span>
-                  <input type="email" id="applicant-email" name="email" className="form-control" placeholder="sarah.anindita@email.com" required />
+                  <input
+                    type="email"
+                    id="applicant-email"
+                    name="email"
+                    className="form-control"
+                    placeholder="sarah.anindita@email.com"
+                    value={values.email}
+                    onChange={update}
+                    maxLength={254}
+                    required
+                  />
                 </div>
               </div>
             </div>
 
             <div className="form-row-2">
               <div className="field-group">
-                <label htmlFor="applicant-phone" className="field-label">Nomor HP / WhatsApp</label>
+                <label htmlFor="applicant-phone" className="field-label">
+                  Nomor HP / WhatsApp
+                </label>
                 <div className="input-icon-wrap">
                   <span className="material-symbols-outlined">phone_iphone</span>
-                  <input type="tel" id="applicant-phone" name="phone" className="form-control" placeholder="0812-3456-7890" required />
+                  <input
+                    type="tel"
+                    id="applicant-phone"
+                    name="telepon"
+                    className="form-control"
+                    placeholder="0812-3456-7890"
+                    value={values.telepon}
+                    onChange={update}
+                    pattern="[0-9+() -]{8,20}"
+                    maxLength={20}
+                    required
+                  />
                 </div>
               </div>
 
               <div className="field-group">
-                <label htmlFor="pet-selection" className="field-label">Hewan yang Ingin Diadopsi</label>
+                <label htmlFor="pet-selection" className="field-label">
+                  Hewan yang Ingin Diadopsi
+                </label>
                 <div className="input-icon-wrap">
                   <span className="material-symbols-outlined">pets</span>
-                  <select defaultValue="" id="pet-selection" name="pet" className="form-control" required>
-                    <option value="" disabled>Pilih salah satu sahabat...</option>
-                    <option value="milo">Milo — Kucing Tabby Orange (1.5 Tahun)</option>
-                    <option value="luna">Luna — Kucing Calico Domestik (8 Bulan)</option>
-                    <option value="bobi">Bobi — Corgi Mix (2 Tahun)</option>
-                    <option value="rocky">Rocky — Golden Retriever (2.5 Tahun)</option>
-                    <option value="cleo">Cleo — Scottish Fold Mix (11 Bulan)</option>
-                    <option value="bella">Bella — Tricolor Beagle (1.2 Tahun)</option>
-                    <option value="oreo">Oreo — Domestic Tuxedo (3 Tahun)</option>
-                    <option value="bruno">Bruno — Chocolate Labrador (2 Tahun)</option>
+                  <select
+                    value={values.petId}
+                    id="pet-selection"
+                    name="petId"
+                    className="form-control"
+                    onChange={update}
+                    required
+                    disabled={loadingPets || !pets.length}
+                  >
+                    <option value="" disabled>
+                      {loadingPets
+                        ? "Memuat daftar hewan..."
+                        : pets.length
+                          ? "Pilih salah satu sahabat..."
+                          : "Belum ada hewan siap diadopsi"}
+                    </option>
+                    {pets.map((pet) => (
+                      <option key={pet.id} value={pet.id}>
+                        {pet.nama} — {pet.ras || pet.jenis} ({pet.umur} bulan)
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -91,50 +246,54 @@ export default function ContactPage() {
               </div>
 
               <div className="housing-grid-3">
-                <label className="housing-option selected">
-                  <div className="housing-top">
-                    <div className="housing-icon">
-                      <span className="material-symbols-outlined">cottage</span>
+                {housingOptions.map((option) => (
+                  <label
+                    className={`housing-option${values.tipeHunian === option.value ? " selected" : ""}`}
+                    key={option.value}
+                  >
+                    <input
+                      type="radio"
+                      name="tipeHunian"
+                      value={option.value}
+                      checked={values.tipeHunian === option.value}
+                      onChange={update}
+                      required
+                    />
+                    <div className="housing-top">
+                      <div className="housing-icon">
+                        <span className="material-symbols-outlined">{option.icon}</span>
+                      </div>
+                      <span className="material-symbols-outlined text-primary icon-filled">
+                        {values.tipeHunian === option.value
+                          ? "check_circle"
+                          : "radio_button_unchecked"}
+                      </span>
                     </div>
-                    <span className="material-symbols-outlined text-primary icon-filled">check_circle</span>
-                  </div>
-                  <span className="text-title-md">Rumah Pribadi</span>
-                  <span className="text-body-sm">Memiliki halaman / pagar aman</span>
-                </label>
-
-                <label className="housing-option">
-                  <div className="housing-top">
-                    <div className="housing-icon">
-                      <span className="material-symbols-outlined">apartment</span>
-                    </div>
-                    <span className="material-symbols-outlined">radio_button_unchecked</span>
-                  </div>
-                  <span className="text-title-md">Apartemen</span>
-                  <span className="text-body-sm">Kebijakan pet-friendly terverifikasi</span>
-                </label>
-
-                <label className="housing-option">
-                  <div className="housing-top">
-                    <div className="housing-icon">
-                      <span className="material-symbols-outlined">home_work</span>
-                    </div>
-                    <span className="material-symbols-outlined">radio_button_unchecked</span>
-                  </div>
-                  <span className="text-title-md">Kos / Sewa</span>
-                  <span className="text-body-sm">Ada persetujuan pemilik hunian</span>
-                </label>
+                    <span className="text-title-md">{option.title}</span>
+                    <span className="text-body-sm">{option.description}</span>
+                  </label>
+                ))}
               </div>
             </div>
 
             <div className="field-group">
-              <label htmlFor="pet-experience" className="field-label">Pengalaman Memelihara Hewan</label>
+              <label htmlFor="pet-experience" className="field-label">
+                Pengalaman Memelihara Hewan
+              </label>
               <div className="input-icon-wrap">
                 <span className="material-symbols-outlined">volunteer_activism</span>
-                <select defaultValue="" id="pet-experience" name="experience" className="form-control" required>
+                <select
+                  value={values.pengalaman}
+                  id="pet-experience"
+                  name="pengalaman"
+                  className="form-control"
+                  onChange={update}
+                  required
+                >
                   <option value="" disabled>Pilih tingkat pengalaman Anda...</option>
-                  <option value="pemula">Pemula (Siap belajar didampingi relawan PawHome)</option>
-                  <option value="pernah">Pernah punya hewan sebelumnya</option>
-                  <option value="berpengalaman">Berpengalaman merawat hewan khusus</option>
+                  <option value="Pemula">Pemula (Siap belajar didampingi relawan PawHome)</option>
+                  <option value="Pernah punya hewan">Pernah punya hewan sebelumnya</option>
+                  <option value="Berpengalaman">Berpengalaman merawat hewan khusus</option>
                 </select>
               </div>
             </div>
@@ -144,7 +303,18 @@ export default function ContactPage() {
                 <label htmlFor="adoption-reason">Mengapa Ingin Mengadopsi?</label>
                 <span className="text-body-sm">Min. 50 karakter</span>
               </div>
-              <textarea id="adoption-reason" name="reason" rows="4" className="form-textarea" placeholder="Ceritakan motivasi Anda, rutinitas harian di rumah, komitmen waktu untuk mengajak bermain, serta kesiapan anggaran biaya medis dan makanan berkualitas..." required></textarea>
+              <textarea
+                id="adoption-reason"
+                name="alasan"
+                rows="4"
+                className="form-textarea"
+                value={values.alasan}
+                onChange={update}
+                minLength={50}
+                maxLength={2000}
+                placeholder="Ceritakan motivasi Anda, rutinitas harian di rumah, komitmen waktu untuk mengajak bermain, serta kesiapan anggaran biaya medis dan makanan berkualitas..."
+                required
+              />
             </div>
 
             <label className="agreement-box">
@@ -154,9 +324,35 @@ export default function ContactPage() {
               </span>
             </label>
 
+            {error && (
+              <div className="feedback-message error" role="alert">
+                <span>{error}</span>
+                {!pets.length && !loadingPets && (
+                  <button
+                    type="button"
+                    className="btn-sm btn-neutral"
+                    onClick={retryPetLoad}
+                  >
+                    Muat ulang
+                  </button>
+                )}
+              </div>
+            )}
+            {feedback && <div className="feedback-message success" role="status">{feedback}</div>}
+            {loadingPets && <p className="text-body-sm" role="status">Memuat daftar hewan...</p>}
+            {!loadingPets && !error && !pets.length && (
+              <div className="empty-state">
+                <p className="text-body-md">Belum ada hewan yang siap diadopsi saat ini.</p>
+              </div>
+            )}
+
             <div>
-              <button type="submit" className="btn btn-lg btn-primary btn-full">
-                <span>Submit Application Adopsi</span>
+              <button
+                type="submit"
+                className="btn btn-lg btn-primary btn-full"
+                disabled={submitting || loadingPets || !pets.length}
+              >
+                <span>{submitting ? "Mengirim pengajuan..." : "Kirim pengajuan adopsi"}</span>
                 <span className="material-symbols-outlined">arrow_forward</span>
               </button>
               <p className="why-footnote text-body-sm">
@@ -202,7 +398,9 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <span className="text-label-sm text-body-sm">Telepon &amp; WhatsApp Resmi</span>
-                  <div className="text-label-lg">+62 811-2345-6789</div>
+                  <a className="text-label-lg" href="tel:+6281123456789">
+                    +62 811-2345-6789
+                  </a>
                 </div>
               </div>
 
@@ -212,7 +410,9 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <span className="text-label-sm text-body-sm">Email Korespondensi Adopsi</span>
-                  <div className="text-label-lg">halo@pawhome-shelter.org</div>
+                  <a className="text-label-lg" href="mailto:halo@pawhome-shelter.org">
+                    halo@pawhome-shelter.org
+                  </a>
                 </div>
               </div>
 
@@ -222,7 +422,14 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <span className="text-label-sm text-body-sm">Instagram Media &amp; Story</span>
-                  <div className="text-label-lg">@pawhome.id (38.4k Pengikut)</div>
+                  <a
+                    className="text-label-lg"
+                    href="https://www.instagram.com/pawhome.id/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    @pawhome.id
+                  </a>
                 </div>
               </div>
 
@@ -248,7 +455,7 @@ export default function ContactPage() {
               </div>
               <span className="verified-mini-pill">
                 <span className="material-symbols-outlined icon-xs">near_me</span>
-                <span>Terbuka untuk Adopsi • 4.2 km</span>
+                <span>Lokasi PawHome Sanctuary</span>
               </span>
             </div>
 
@@ -264,11 +471,23 @@ export default function ContactPage() {
                     <p className="text-body-sm">Kawasan Konservasi &amp; Rehabilitasi</p>
                   </div>
                 </div>
-                <a href="https://maps.google.com" className="btn-sm btn-primary">Buka</a>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Jl.+Cemara+Asri+No.+42+Jakarta+Selatan"
+                  className="btn-sm btn-primary"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Buka
+                </a>
               </div>
             </div>
 
-            <a href="https://maps.google.com" className="btn btn-neutral btn-full">
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Jl.+Cemara+Asri+No.+42+Jakarta+Selatan"
+              className="btn btn-neutral btn-full"
+              target="_blank"
+              rel="noreferrer"
+            >
               <span className="material-symbols-outlined icon-md text-primary">directions</span>
               <span>Petunjuk Arah Menuju Shelter</span>
             </a>

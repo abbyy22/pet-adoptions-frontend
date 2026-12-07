@@ -1,4 +1,45 @@
+import { useEffect, useState } from "react";
+import { getPets } from "../services/api";
+
 export default function AdoptionGuidePage() {
+  const [checklist, setChecklist] = useState(Array(6).fill(false));
+  const [adoptedCount, setAdoptedCount] = useState(null);
+  const [countError, setCountError] = useState("");
+  const [countRetry, setCountRetry] = useState(0);
+  const completedCount = checklist.filter(Boolean).length;
+
+  useEffect(() => {
+    let active = true;
+    getPets()
+      .then((pets) => {
+        if (active) {
+          setAdoptedCount(
+            pets.filter((pet) => pet.status === "Sudah Diadopsi").length,
+          );
+        }
+      })
+      .catch((error) => {
+        if (active) setCountError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [countRetry]);
+
+  const retryAdoptedCount = () => {
+    setAdoptedCount(null);
+    setCountError("");
+    setCountRetry((current) => current + 1);
+  };
+
+  const toggleChecklistItem = (index) => {
+    setChecklist((current) =>
+      current.map((checked, itemIndex) =>
+        itemIndex === index ? !checked : checked,
+      ),
+    );
+  };
+
   return (
     <main className="page-main">
 
@@ -46,8 +87,23 @@ export default function AdoptionGuidePage() {
                 <span className="material-symbols-outlined">pets</span>
               </div>
               <div>
-                <p className="text-label-lg">1,480+ Pasangan Bahagia</p>
-                <p className="text-body-sm">Telah resmi menemukan rumah selamanya</p>
+                <p className="text-label-lg">
+                  {adoptedCount ?? (countError ? "N/A" : "...")} rumah bahagia
+                </p>
+                <p className="text-body-sm" role={countError ? "alert" : undefined}>
+                  {countError
+                    ? "Jumlah adopsi tidak dapat dimuat."
+                    : "Jumlah hewan yang tercatat telah diadopsi"}
+                </p>
+                {countError && (
+                  <button
+                    type="button"
+                    className="btn-sm btn-neutral"
+                    onClick={retryAdoptedCount}
+                  >
+                    Coba lagi
+                  </button>
+                )}
               </div>
             </div>
             <span className="verified-mini-pill">Akreditasi A</span>
@@ -265,13 +321,23 @@ export default function AdoptionGuidePage() {
               <h3 className="text-headline-sm">Checklist Perlengkapan Rumah</h3>
             </div>
             <div>
-              <span className="text-title-md text-primary">0 / 6</span>
+              <span className="text-title-md text-primary">{completedCount} / 6</span>
               <span className="text-label-sm">Selesai Siap</span>
             </div>
           </div>
 
-          <div className="progress-track">
-            <div className="progress-bar-fill"></div>
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label="Kesiapan perlengkapan rumah"
+            aria-valuemin={0}
+            aria-valuemax={6}
+            aria-valuenow={completedCount}
+          >
+            <div
+              className="progress-bar-fill"
+              style={{ width: `${(completedCount / checklist.length) * 100}%` }}
+            />
           </div>
 
           <p className="text-body-sm">
@@ -280,7 +346,7 @@ export default function AdoptionGuidePage() {
 
           <div className="checklist-items">
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[0]} onChange={() => toggleChecklistItem(0)} />
               <div>
                 <span className="text-title-md">Tempat Tidur Nyaman &amp; Area Khusus Tenang</span>
                 <p className="text-body-sm">Bantalan empuk atau selimut hangat di sudut ruangan yang tidak bising saat fase adaptasi 48 jam pertama.</p>
@@ -288,7 +354,7 @@ export default function AdoptionGuidePage() {
             </label>
 
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[1]} onChange={() => toggleChecklistItem(1)} />
               <div>
                 <span className="text-title-md">Mangkuk Stainless Steel / Keramik Bersih</span>
                 <p className="text-body-sm">Minimal dua mangkuk terpisah untuk pakan dan air minum tawar bersih, higienis dan mudah disterilkan.</p>
@@ -296,7 +362,7 @@ export default function AdoptionGuidePage() {
             </label>
 
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[2]} onChange={() => toggleChecklistItem(2)} />
               <div>
                 <span className="text-title-md">Litter Box &amp; Pasir (Kucing) / Pet Sheet (Anjing)</span>
                 <p className="text-body-sm">Bak toilet berukuran 1.5x panjang tubuh anabul dengan formula pasir minim debu bebas wewangian tajam.</p>
@@ -304,7 +370,7 @@ export default function AdoptionGuidePage() {
             </label>
 
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[3]} onChange={() => toggleChecklistItem(3)} />
               <div>
                 <span className="text-title-md">Jendela, Ventilasi, &amp; Pagar Escapeless</span>
                 <p className="text-body-sm">Pemasangan kawat ram, jaring pengaman balkon, atau gerbang rapat untuk mencegah insiden melompat atau tersesat.</p>
@@ -312,7 +378,7 @@ export default function AdoptionGuidePage() {
             </label>
 
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[4]} onChange={() => toggleChecklistItem(4)} />
               <div>
                 <span className="text-title-md">Pet Carrier / Pet Cargo Kokoh</span>
                 <p className="text-body-sm">Wadah transportasi bersirkulasi udara baik untuk penjemputan dari shelter dan kunjungan rutin dokter hewan.</p>
@@ -320,7 +386,7 @@ export default function AdoptionGuidePage() {
             </label>
 
             <label className="checklist-row">
-              <input type="checkbox" />
+              <input type="checkbox" checked={checklist[5]} onChange={() => toggleChecklistItem(5)} />
               <div>
                 <span className="text-title-md">Kontak Klinik Vet 24 Jam Terdekat</span>
                 <p className="text-body-sm">Nomor darurat dokter hewan tersimpan di ponsel dan alamat klinik terdekat tercatat dalam radius &lt; 30 menit.</p>

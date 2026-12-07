@@ -5,33 +5,65 @@ import AdoptionGuidePage from "./pages/AdoptionGuidePage";
 import AvailablePetsPage from "./pages/AvailablePetsPage";
 import ContactPage from "./pages/ContactPage";
 import HomePage from "./pages/HomePage";
+import PetDetailPage from "./pages/PetDetailPage";
+import PetsManager from "./components/PetsManager";
 
 const pages = {
   home: HomePage,
   pets: AvailablePetsPage,
   guide: AdoptionGuidePage,
   contact: ContactPage,
+  admin: PetsManager,
 };
 
+const pageTitles = {
+  home: "Beranda",
+  pets: "Katalog Adopsi",
+  guide: "Panduan Adopsi",
+  contact: "Pengajuan Adopsi",
+  admin: "Kelola Data Hewan",
+  detail: "Profil Hewan",
+};
+
+function readRoute() {
+  const [path = "home", query = ""] = window.location.hash
+    .slice(1)
+    .split("?");
+  const detail = path.match(/^pet\/(\d+)$/);
+  return {
+    page: detail ? "detail" : path,
+    petId: detail?.[1] ?? "",
+    query: new URLSearchParams(query),
+  };
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState(
-    () => window.location.hash.slice(1) || "home",
-  );
-  const Page = pages[currentPage] || HomePage;
+  const [route, setRoute] = useState(readRoute);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setCurrentPage(window.location.hash.slice(1) || "home");
-    };
-
+    const handleHashChange = () => setRoute(readRoute());
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
+  useEffect(() => {
+    document.title = `${pageTitles[route.page] ?? pageTitles.home} — PawHome`;
+  }, [route.page]);
+
+  const Page = pages[route.page] || HomePage;
+  const activePage = route.page === "detail" ? "pets" : route.page;
+
   return (
     <>
-      <Header currentPage={pages[currentPage] ? currentPage : "home"} />
-      <Page />
+      <Header currentPage={pages[activePage] ? activePage : "home"} />
+      {route.page === "detail" ? (
+        <PetDetailPage petId={route.petId} />
+      ) : (
+        <Page
+          selectedPetId={route.query.get("petId") ?? ""}
+          key={`${route.page}:${route.query.get("petId") ?? ""}`}
+        />
+      )}
       <Footer />
     </>
   );

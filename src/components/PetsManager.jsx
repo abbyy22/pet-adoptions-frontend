@@ -1,30 +1,26 @@
-// Salin ke: src/components/PetsManager.jsx (frontend)
-// Memakai PetForm, PetCard, dan Summary yang sudah ada tanpa mengubahnya.
 import { useEffect, useState } from "react";
-import PetForm from "./PetForm";
 import PetCard from "./PetCard";
+import PetForm from "./PetForm";
 import Summary from "./Summary";
 import { createPet, deletePet, getPets, updatePet } from "../services/api";
-
-const inputStyle = { padding: "0.4rem", width: "100%", boxSizing: "border-box", marginBottom: "0.4rem" };
-const btnStyle = (bg) => ({ padding: "0.35rem 0.8rem", backgroundColor: bg, color: "white", border: "none", borderRadius: "4px", cursor: "pointer" });
 
 export default function PetsManager() {
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ nama: "", jenis: "", umur: "" });
+  const [feedback, setFeedback] = useState("");
+  const [editingPet, setEditingPet] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
 
-  // READ: ambil daftar hewan saat komponen pertama kali tampil
   useEffect(() => {
     let active = true;
     getPets()
       .then((data) => {
         if (active) setPets(data);
       })
-      .catch((err) => {
-        if (active) setError(err.message);
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -32,92 +28,165 @@ export default function PetsManager() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retry]);
 
-  // CREATE
-  const handleAddPet = async (newPet) => {
+  const addPet = async (data) => {
+    setSaving(true);
+    setError("");
+    setFeedback("");
     try {
-      const created = await createPet(newPet);
+      const created = await createPet(data);
       setPets((current) => [...current, created]);
-      setError("");
-    } catch (err) {
-      setError(err.message);
+      setFeedback(`${created.nama} berhasil ditambahkan.`);
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
+    } finally {
+      setSaving(false);
     }
   };
 
-  // UPDATE
-  const startEdit = (pet) => {
-    setEditingId(pet.id);
-    setDraft({ nama: pet.nama, jenis: pet.jenis, umur: String(pet.umur) });
-  };
-
-  const saveEdit = async (id) => {
+  const savePet = async (data) => {
+    setSaving(true);
+    setError("");
+    setFeedback("");
     try {
-      const updated = await updatePet(id, {
-        nama: draft.nama,
-        jenis: draft.jenis,
-        umur: Number(draft.umur),
-      });
-      setPets((current) => current.map((pet) => (pet.id === id ? updated : pet)));
-      setEditingId(null);
-      setError("");
-    } catch (err) {
-      setError(err.message);
+      const updated = await updatePet(editingPet.id, data);
+      setPets((current) =>
+        current.map((pet) => (pet.id === updated.id ? updated : pet)),
+      );
+      setEditingPet(null);
+      setFeedback(`${updated.nama} berhasil diperbarui.`);
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
+    } finally {
+      setSaving(false);
     }
   };
 
-  // DELETE
-  const handleDelete = async (pet) => {
-    if (!window.confirm(`Hapus ${pet.nama} dari daftar?`)) return;
+  const removePet = async (pet) => {
+    if (!window.confirm(`Hapus data ${pet.nama}? Tindakan ini tidak dapat dibatalkan.`)) {
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setFeedback("");
     try {
       await deletePet(pet.id);
       setPets((current) => current.filter((item) => item.id !== pet.id));
-      setError("");
-    } catch (err) {
-      setError(err.message);
+      if (editingPet?.id === pet.id) setEditingPet(null);
+      setFeedback(`${pet.nama} berhasil dihapus.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
+  const retryLoad = () => {
+    setError("");
+    setLoading(true);
+    setRetry((current) => current + 1);
+  };
+
   return (
-    <section className="container section-block">
-      <h2 className="text-headline-md">Kelola Data Hewan</h2>
-      <PetForm onAddPet={handleAddPet} />
-
-      {error && (
-        <p role="alert" style={{ color: "#b3261e", margin: "0.5rem 0" }}>
-          {error}
-        </p>
-      )}
-
-      <Summary totalItems={pets.length} />
-
-      {loading ? (
-        <p>Memuat data...</p>
-      ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-          {pets.map((pet) =>
-            editingId === pet.id ? (
-              <div key={pet.id} style={{ width: "220px", padding: "1rem", borderRadius: "8px", backgroundColor: "#fff" }}>
-                <input style={inputStyle} value={draft.nama} onChange={(e) => setDraft({ ...draft, nama: e.target.value })} placeholder="Nama" />
-                <input style={inputStyle} value={draft.jenis} onChange={(e) => setDraft({ ...draft, jenis: e.target.value })} placeholder="Jenis" />
-                <input style={inputStyle} type="number" value={draft.umur} onChange={(e) => setDraft({ ...draft, umur: e.target.value })} placeholder="Umur (bulan)" />
-                <div style={{ display: "flex", gap: "0.4rem" }}>
-                  <button type="button" style={btnStyle("#4A7C59")} onClick={() => saveEdit(pet.id)}>Simpan</button>
-                  <button type="button" style={btnStyle("#777")} onClick={() => setEditingId(null)}>Batal</button>
-                </div>
-              </div>
-            ) : (
-              <div key={pet.id}>
-                <PetCard item={pet} />
-                <div style={{ display: "flex", gap: "0.4rem", padding: "0 1rem 1rem" }}>
-                  <button type="button" style={btnStyle("#3b6ea5")} onClick={() => startEdit(pet)}>Ubah</button>
-                  <button type="button" style={btnStyle("#b3261e")} onClick={() => handleDelete(pet)}>Hapus</button>
-                </div>
-              </div>
-            ),
-          )}
+    <main className="page-main">
+      <section className="container section-block">
+        <div className="section-header-row">
+          <div>
+            <div className="section-kicker text-tertiary">
+              <span className="material-symbols-outlined icon-sm">admin_panel_settings</span>
+              <span>PENGELOLAAN PAWHOME</span>
+            </div>
+            <h1 className="text-headline-lg">Kelola Data Hewan</h1>
+            <p className="text-body-md">
+              Perubahan disimpan langsung ke database PawHome.
+            </p>
+          </div>
+          <a href="#pets" className="btn btn-neutral">
+            Kembali ke katalog
+          </a>
         </div>
-      )}
-    </section>
+
+        <div className="admin-panel">
+          <h2 className="text-headline-md">
+            {editingPet ? `Ubah data ${editingPet.nama}` : "Tambah hewan baru"}
+          </h2>
+          <PetForm
+            key={editingPet?.id ?? "new-pet"}
+            pet={editingPet}
+            onSave={editingPet ? savePet : addPet}
+            onCancel={() => {
+              setEditingPet(null);
+              setError("");
+            }}
+            saving={saving}
+          />
+        </div>
+
+        {error && (
+          <div className="feedback-message error" role="alert">
+            {error}
+            {!pets.length && (
+              <button
+                type="button"
+                className="btn-sm btn-neutral"
+                onClick={retryLoad}
+              >
+                Coba lagi
+              </button>
+            )}
+          </div>
+        )}
+        {feedback && (
+          <div className="feedback-message success" role="status">
+            {feedback}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="state-message" role="status">Memuat data hewan...</p>
+        ) : pets.length === 0 ? (
+          <div className="empty-state">
+            <h2 className="text-headline-sm">Belum ada data hewan</h2>
+            <p className="text-body-md">Tambahkan data pertama melalui formulir di atas.</p>
+          </div>
+        ) : (
+          <>
+            <Summary totalItems={pets.length} />
+            <div className="grid-3 admin-pet-grid">
+              {pets.map((pet) =>
+                editingPet?.id === pet.id ? (
+                  <article className="admin-edit-card" key={pet.id}>
+                    <h3 className="text-title-md">Sedang mengedit {pet.nama}</h3>
+                    <p className="text-body-sm">
+                      Formulir perubahan tersedia di bagian atas halaman.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-sm btn-neutral"
+                      onClick={() => setEditingPet(null)}
+                      disabled={saving}
+                    >
+                      Tutup editor
+                    </button>
+                  </article>
+                ) : (
+                  <PetCard
+                    key={pet.id}
+                    pet={pet}
+                    onEdit={setEditingPet}
+                    onDelete={removePet}
+                  />
+                ),
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </main>
   );
 }
