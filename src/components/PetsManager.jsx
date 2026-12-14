@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import PetCard from "./PetCard";
 import PetForm from "./PetForm";
 import Summary from "./Summary";
-import { createPet, deletePet, getPets, updatePet } from "../services/api";
+import {
+  createPet,
+  deletePet,
+  getCurrentUser,
+  getManagedPets,
+  logout,
+  updatePet,
+} from "../services/api";
 
 export default function PetsManager() {
   const [pets, setPets] = useState([]);
@@ -15,7 +22,8 @@ export default function PetsManager() {
 
   useEffect(() => {
     let active = true;
-    getPets()
+    getCurrentUser()
+      .then(() => getManagedPets())
       .then((data) => {
         if (active) setPets(data);
       })
@@ -109,6 +117,9 @@ export default function PetsManager() {
           <a href="#pets" className="btn btn-neutral">
             Kembali ke katalog
           </a>
+          <button type="button" className="btn btn-neutral" onClick={logout}>
+            Keluar
+          </button>
         </div>
 
         <div className="admin-panel">

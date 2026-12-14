@@ -19,8 +19,9 @@ Default API: `http://localhost:3000`. Jika backend memakai URL lain, buat `.env`
 - `/#guide`: panduan dan checklist persiapan.
 - `/#contact`: formulir pengajuan adopsi yang dikirim ke backend.
 - `/#admin`: tambah, lihat, ubah, dan hapus data hewan.
+- `/#login`: daftar atau masuk untuk memperoleh token sebelum mengelola data.
 
-Validasi formulir pengelolaan hewan mengikuti DTO backend. Data publik, termasuk pilihan hewan di formulir adopsi, dimuat dari API; gambar katalog memakai URL yang sudah tersedia di desain.
+Validasi formulir pengelolaan hewan mengikuti DTO backend. Data publik, termasuk pilihan hewan di formulir adopsi, dimuat dari API; gambar katalog memakai URL yang sudah tersedia di desain. Login menyimpan access token dan request `/auth/me` memverifikasi sesi sebelum halaman pengelolaan dimuat.
 
 ## Pemeriksaan
 

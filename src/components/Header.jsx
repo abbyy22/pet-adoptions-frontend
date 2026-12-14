@@ -6,6 +6,7 @@ const navigation = [
   { id: "guide", label: "Panduan adopsi" },
   { id: "contact", label: "Kontak" },
   { id: "admin", label: "Kelola data" },
+  { id: "login", label: "Masuk" },
 ];
 
 export default function Header({ currentPage }) {

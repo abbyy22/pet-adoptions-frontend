@@ -5,6 +5,7 @@ import AdoptionGuidePage from "./pages/AdoptionGuidePage";
 import AvailablePetsPage from "./pages/AvailablePetsPage";
 import ContactPage from "./pages/ContactPage";
 import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
 import PetDetailPage from "./pages/PetDetailPage";
 import PetsManager from "./components/PetsManager";
 
@@ -14,6 +15,7 @@ const pages = {
   guide: AdoptionGuidePage,
   contact: ContactPage,
   admin: PetsManager,
+  login: LoginPage,
 };
 
 const pageTitles = {
@@ -22,6 +24,7 @@ const pageTitles = {
   guide: "Panduan Adopsi",
   contact: "Pengajuan Adopsi",
   admin: "Kelola Data Hewan",
+  login: "Masuk",
   detail: "Profil Hewan",
 };
 
@@ -47,10 +50,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (route.page === "admin" && !localStorage.getItem("accessToken")) {
+      window.location.hash = "#login";
+    }
+  }, [route.page]);
+
+  useEffect(() => {
     document.title = `${pageTitles[route.page] ?? pageTitles.home} — PawHome`;
   }, [route.page]);
 
-  const Page = pages[route.page] || HomePage;
+  const needsLogin =
+    route.page === "admin" && !localStorage.getItem("accessToken");
+  const Page = needsLogin ? LoginPage : pages[route.page] || HomePage;
   const activePage = route.page === "detail" ? "pets" : route.page;
 
   return (
